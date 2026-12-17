@@ -23,6 +23,10 @@ Follow-up on 2026-12-17 confirmed the [upstream licensing notes](https://github.
 - Before publishing a distributable build, generate a dependency license inventory from the actual Python/npm lockfiles and inspect all direct and transitive packages. This research snapshot is not a substitute for that release-time inventory.
 - AURA-Agent adopted [MIT](../LICENSE) on 2026-12-17. The Phase 1 grid, A* planner and BFS reference are original implementations using the Python standard library. No third-party code was copied. Pytest is an optional test runner.
 
+## Phase 4 frontend
+
+The [npm lockfile](../frontend/package-lock.json) records React and React DOM 19.3.1 (MIT), lucide-react 1.94.0 (ISC), Vite 8.4.4 and Vitest 5.1.2 (MIT), TypeScript 7.0.2 and playwright-core 1.66.0 (Apache-2.0). Retain applicable upstream notices when distributing bundles. Edge is supplied by the developer environment.
+
 ## Official documentation checked
 
 Phase 3 uses [FastAPI 0.168.1](https://pypi.org/project/fastapi/0.168.1/) and [Pydantic 2.14.4](https://pypi.org/project/pydantic/2.14.4/) under MIT, with [Uvicorn 0.58.0](https://pypi.org/project/uvicorn/0.58.0/) under BSD-3-Clause. Development uses [HTTPX 0.29.0](https://pypi.org/project/httpx/0.29.0/) under BSD-3-Clause and [pytest 9.2.0](https://pypi.org/project/pytest/9.2.0/) under MIT. Versions and licenses were checked against PyPI and the installed Python 3.13 environment. The development dependency tree includes certifi (MPL-2.0). No dependency sources or binaries are vendored. The requirements files pin direct packages only.

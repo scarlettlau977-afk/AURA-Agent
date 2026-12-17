@@ -1,0 +1,83 @@
+export type Cell = [number, number]
+export type Entry = {
+  sequence: number
+  kind: string
+  position: Cell
+  path: Cell[]
+  obstacle: Cell | null
+  error: string | null
+}
+export type Snapshot = {
+  task_id: string
+  state: 'running' | 'paused' | 'completed' | 'failed' | 'cancelled'
+  position: Cell
+  goal: Cell
+  width: number
+  height: number
+  obstacles: Cell[]
+  map_version: number
+  events: Entry[]
+}
+
+export const scenario = {
+  width: 16, height: 10, start: [1, 7], goal: [14, 2],
+  obstacles: [[2,1],[3,1],[3,2],[3,3],[3,4],[1,5],[2,5],
+    [5,6],[5,7],[5,8],[6,6],[7,6],[7,3],[7,4],[8,3],[9,3],
+    [10,1],[10,2],[10,5],[10,6],[10,7],[11,7],[12,7],
+    [13,4],[14,4],[13,5],[8,8]],
+}
+
+export function summarize(events: Entry[], walls: number[][]) {
+  const trail: Cell[] = []
+  let path: Cell[] = []
+  let index = 0
+  let replans = 0
+  for (const e of events) {
+    if (e.kind === 'planned') trail.push(e.position)
+    if (e.kind === 'replanning') replans++
+    if (e.path.length) {
+      path = e.path
+      index = 0
+    }
+    if (e.kind === 'moved') {
+      trail.push(e.position)
+      index++
+    }
+    if (e.kind === 'failed' || e.kind === 'cancelled') path = []
+  }
+  const blocked = new Set(walls.map(String))
+  const remaining = path.slice(index)
+  const stale = remaining.some(p => blocked.has(String(p)))
+  return { trail, replans, stale, route: stale ? [] : remaining }
+}
+
+const names: Record<string, string> = {
+  planned: '初始路径已生成', moved: '移动至', obstacle_added: '新增障碍',
+  replanning: '路径受阻，重新搜索', replanned: '新路径已生成',
+  completed: '已抵达目标', paused: '任务已暂停', resumed: '任务已恢复',
+  cancelled: '任务已取消', failed: '执行失败',
+}
+export function describe(e: Entry) {
+  if (e.error === 'NO_PATH') return '目标不可达，请重置地图'
+  if (e.error === 'REPLAN_LIMIT') return '已达重规划上限'
+  const detail = e.path.length ? ' · ' + (e.path.length - 1) + ' 步'
+    : e.error ? ' · ' + e.error : '  (' + (e.obstacle ?? e.position).join(', ') + ')'
+  return (names[e.kind] ?? e.kind) + detail
+}
+
+export async function request(suffix: string, body?: object): Promise<Snapshot> {
+  const response = await fetch('/api/v1/tasks' + suffix, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(8000),
+  })
+  if (!response.ok) {
+    const errors: Record<number, string> = {
+      404: '任务已失效，请重置地图', 409: '任务已结束，请重置地图',
+      422: '该位置无法放置障碍',
+    }
+    throw new Error(errors[response.status] ?? '无法连接 API，请检查后端服务')
+  }
+  return response.json()
+}

@@ -53,3 +53,7 @@ Decisions below are Phase 0 proposals, not a claim that implementation has alrea
 
 - **Status:** deferred
 - **Decision:** no paid API or provider is selected. Keep a model adapter boundary and provide a deterministic mock/demo path so the MVP can run without a paid service or secret key.
+
+## ADR-008: frontend installation
+
+Phase 4 uses npm with package-lock.json, superseding the pnpm proposal in ADR-006. Repeated registry requests timed out through pnpm. npm resolved the same direct versions after refreshing its index. Use npm ci for subsequent installs.

@@ -67,14 +67,16 @@ These notes capture the learning goals and the explanations to expand as each mo
 - **Verification:** test graph paths and malformed model output with a fake model adapter; test that unknown tool names are rejected.
 - **Interview explanation:** distinguish orchestration from planning and describe the trust boundary around model output.
 
-## Module 4: web UI and API
+## Module 4 ｜ React 控制台
 
-- **Why:** let users see the full chain from request to robot movement and inspect failures.
-- **Tools:** React, TypeScript, Vite, FastAPI, and optionally WebSocket events.
-- **Principle:** keep authoritative simulation state on the server; render typed events on the client.
-- **Our implementation:** UI, API contracts, event presentation, and connection/reconnection behavior.
-- **Verification:** Vitest for UI logic/components, pytest/httpx for API contracts, and a manual end-to-end task.
-- **Interview explanation:** show how typed contracts isolate rendering from orchestration and how execution feedback remains observable.
+1. **需求**　用户可以点选障碍并观察机器人何时停下、改道和抵达。
+2. **工具**　React、TypeScript、Vite、Lucide、Vitest 和 Playwright Core。
+3. **选型**　CSS Grid 让每格都能接受键盘和鼠标操作，SVG 折线可随地图缩放。
+4. **原理**　浏览器串行请求 step，从返回的事件中还原已走轨迹、剩余路径和重规划次数。新障碍遮挡旧路线时立即隐藏旧路线。
+5. **复用**　React 处理渲染，Lucide 提供图标，路径和碰撞规则沿用 FastAPI 后端。
+6. **自写**　[控制台](../frontend/src/main.tsx)负责播放和交互，[事件模型](../frontend/src/model.ts)负责快照转换和请求。
+7. **测试**　按 [README](../README.md) 执行 Vitest、生产构建及 Edge 联调。浏览器验证单步、暂停、重规划、抵达、取消、重置、封路和窄屏布局。
+8. **面试表达**　“播放速度控制下一次请求的间隔。后端确认后再更新位置，失败时停止播放并提供状态同步，避免自动重发导致重复移动。”
 
 ## Per-module explanation checklist
 

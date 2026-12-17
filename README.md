@@ -8,7 +8,20 @@ The MVP is planned around a React + TypeScript frontend, a FastAPI backend, Lang
 
 ## Project status
 
-Phase 3 exposes the grid, A* planner and robot simulator through FastAPI. Language planning, the React UI and WebSocket updates are planned.
+Phase 4 connects a React console to the FastAPI simulator. Language planning and WebSocket updates are planned.
+
+## Run the console
+
+Start the local API below on port 8000. In a second terminal at the repository root, use Node 24 and npm.
+
+```powershell
+npm --prefix frontend ci
+npm --prefix frontend run dev
+```
+
+Open [the console](http://127.0.0.1:5173/). Click a cell on the dashed route, then press 单步 to replan or 开始 to play. Reset creates a fresh task on the fixed 16×10 map. The Vite development server proxies /api to port 8000. Production hosting needs equivalent routing.
+
+Run `npm --prefix frontend test` and `npm --prefix frontend run build` for unit tests and type-checked production output. With the API running and Edge installed, `npm --prefix frontend run test:browser` starts an isolated Vite server on port 5179 and tests controls against the API.
 
 ## Start the local API
 
