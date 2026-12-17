@@ -1,0 +1,74 @@
+# AURA-Agent Architecture (Phase 0 proposal)
+
+## Product scope
+
+The MVP demonstrates a user entering a natural-language goal, an agent turning it into a bounded sequence of actions, a deterministic planner finding a safe grid route, and a virtual robot executing while reporting progress. It is a 2D educational simulation; it does not target physical robot control, model training, or photorealistic 3D.
+
+## Component view
+
+```text
+Browser (React + TypeScript)
+  ├─ Task input and plan/trace panels
+  ├─ Grid renderer, robot state, controls
+  └─ REST commands / WebSocket execution events
+             │
+             ▼
+FastAPI application
+  ├─ HTTP and WebSocket API, request validation
+  ├─ LangGraph workflow: interpret → validate → plan → execute → report
+  ├─ A* path planner (owned, readable implementation)
+  └─ Grid-world simulator and allowlisted tools
+             │
+             └─ Optional model provider behind a configuration boundary
+```
+
+## Responsibility boundaries
+
+- **LLM / LangGraph:** translate language into a typed goal and propose a small task plan. Every field is validated; model output is not executable code.
+- **A* planner:** compute a route from grid state, start, goal, movement rules, and obstacles. It returns a path or a structured no-path result.
+- **Simulator:** own authoritative robot position, map, step transitions, collision checks, and execution events.
+- **FastAPI:** expose versioned REST endpoints for task creation and map/configuration, and a WebSocket stream for progress where useful. WebSocket disconnects must not silently corrupt simulator state.
+- **Frontend:** present the world, task, plan, current action, and logs; it does not decide whether a move is legal.
+
+## Proposed workflow
+
+1. `POST /api/v1/tasks` accepts the user goal and a map or map identifier.
+2. The workflow normalizes the request into a typed goal and validates supported actions.
+3. A deterministic planner creates a path for each navigation action.
+4. The simulator executes one step at a time, checking bounds and obstacles before committing state.
+5. Execution events are returned by REST polling initially, or streamed over WebSocket for interactive playback.
+6. If the map changes or a step becomes blocked, the simulator pauses and requests deterministic replanning from the current position.
+7. The task result and event log are available to the UI.
+
+## MVP API sketch
+
+- `POST /api/v1/tasks`: create and start a task; returns task ID and initial status.
+- `GET /api/v1/tasks/{task_id}`: read plan, state, result, and recent events.
+- `POST /api/v1/tasks/{task_id}/controls`: pause, resume, or cancel using an enum.
+- `WS /api/v1/tasks/{task_id}/events`: receive typed status, step, replan, and completion events.
+
+Payload schemas and endpoint behavior are proposals and should be finalized before implementation.
+
+## Pathfinding model
+
+Use a finite rectangular grid with explicit walkable/blocked cells and four-directional movement in the initial version. Each step has unit cost and Manhattan distance is the heuristic. This heuristic is admissible and consistent for four-directional unit-cost movement. The implementation should expose `g`, `h`, and `f`, use a priority queue with deterministic tie-breaking, track predecessors, and report visited-node statistics for visualization. The A* code remains ours so the learning objective is visible; PathFinding.js can be used in development-only comparison examples after its package/license packaging caveat is documented.
+
+## Dynamic obstacles and replanning
+
+The initial simulator can inject a new obstacle at a known step. The executing path is checked against the current map before each move. On conflict, pause at the last valid cell, update the map version, re-run A* from the current cell, append a replan event, and resume only if a route exists. Replanning is deterministic and does not ask the LLM to calculate coordinates.
+
+## Error and safety handling
+
+- Reject malformed goals, out-of-bounds cells, invalid map dimensions, and unsupported action names.
+- Never execute arbitrary Python, shell, JavaScript, or generated tool definitions.
+- Bound map dimensions, plan length, and execution duration.
+- Make task state transitions explicit: `queued`, `planning`, `running`, `paused`, `completed`, `failed`, `cancelled`.
+- Return structured error codes and preserve enough events to explain failure.
+
+## Deployment shape
+
+Docker Compose will run the web client and API locally. The initial simulation state can live in backend memory for a single-process MVP; persistence and multi-worker coordination are deferred. If live updates are required, run a single API worker until task state has a shared backing store.
+
+## Deferred
+
+Authentication, multi-user persistence, real hardware, 3D rendering, reinforcement learning, custom model training, distributed execution, and provider-specific integrations are outside MVP scope.
