@@ -8,7 +8,38 @@ The MVP is planned around a React + TypeScript frontend, a FastAPI backend, Lang
 
 ## Project status
 
-Phase 2 includes the Python grid, A* planner and a step-by-step robot simulator. The API, agent and UI are planned.
+Phase 3 exposes the grid, A* planner and robot simulator through FastAPI. Language planning, the React UI and WebSocket updates are planned.
+
+## Start the local API
+
+From the repository root in PowerShell, run the first two commands once for setup.
+
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend/requirements-dev.txt
+.\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
+```
+
+Open [Swagger UI](http://127.0.0.1:8000/docs) or run this example in another PowerShell window.
+
+```powershell
+$tasksUrl = 'http://127.0.0.1:8000/api/v1/tasks'
+$jsonPost = @{ Method = 'Post'; ContentType = 'application/json' }
+$task = Invoke-RestMethod @jsonPost -Uri $tasksUrl -Body '{"width":5,"height":3,"start":[0,1],"goal":[4,1]}'
+$taskUrl = "$tasksUrl/$($task.task_id)"
+Invoke-RestMethod @jsonPost -Uri "$taskUrl/controls" -Body '{"action":"step"}'
+Invoke-RestMethod @jsonPost -Uri "$taskUrl/obstacles" -Body '{"cell":[2,1]}'
+1..6 | ForEach-Object {
+    Invoke-RestMethod @jsonPost -Uri "$taskUrl/controls" -Body '{"action":"step"}'
+}
+(Invoke-RestMethod -Uri $taskUrl).events | Format-Table sequence,kind,position
+```
+
+Expect one replan and five more moves to (4, 1). Each step advances at most one cell.
+Use one worker on localhost. Tasks and logs live in memory until restart, with no
+authentication or automatic eviction. Stop with Ctrl+C.
+
+Run all tests with `.\.venv\Scripts\python.exe -m pytest -q backend/tests`.
 
 ## Run the detour demo
 
@@ -20,14 +51,14 @@ two map versions. See [Robot](backend/app/simulation/robot.py) and
 
 ## Try the planner
 
-Run from the repository root with Python 3.13 or 3.14. The planner and unittest suite use only the standard library.
+Run the planner and simulator tests without API dependencies from the repository root with Python 3.13 or 3.14.
 
 ```powershell
-py -3.13 -m unittest discover -s backend/tests -v
+py -3.13 -m unittest backend.tests.test_planning backend.tests.test_robot -v
 py -3.13 -c "from backend.app.simulation.grid import Grid; from backend.app.planning.astar import astar; print(astar(Grid(5, 3), (0, 1), (4, 1)).path)"
 ```
 
-With pytest installed, run `python -m pytest -q backend/tests`. See the [learning notes](docs/LEARNING_NOTES.md) for a worked detour.
+See the [learning notes](docs/LEARNING_NOTES.md) for a worked detour.
 
 Coordinates start at the top left. A successful path includes both endpoints, so the cost counts moves. Disconnected endpoints return `NO_PATH` with an empty path and no cost. Invalid or blocked endpoints raise `ValueError`. Each entry in `visits` records a search decision and may lie outside the final route.
 

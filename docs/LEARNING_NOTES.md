@@ -47,7 +47,18 @@ These notes capture the learning goals and the explanations to expand as each mo
 7. **测试方法**　在根目录执行 `python -m backend.demo` 观察 11 条事件。运行 `python -m pytest -q backend/tests` 检查[行为测试](../backend/tests/test_robot.py)和原有算法测试。相同输入执行两次应产生相同日志。整列封路时机器人停在 (1,1)。
 8. **面试表达**　“我把机器人执行建模为离散状态机。每次移动前核对当前地图，受阻时保留当前位置，用新的地图快照调用 A*。事件序号和地图版本可以解释每次路线变化，重规划预算可以限制重复计算。”
 
-## Module 3: agent workflow and bounded tools
+## Module 3 ｜ FastAPI 任务接口（Phase 3）
+
+1. **为什么需要**　浏览器通过 HTTP 发送动作并读取结果，机器人状态由后端统一维护。
+2. **开源工具**　FastAPI、Pydantic、Uvicorn、HTTPX 和 pytest。
+3. **选择原因**　FastAPI 用类型生成 OpenAPI 描述，Pydantic 验证整数坐标和允许的动作。HTTPX 可在进程内直接调用 ASGI 应用。
+4. **原理**　创建任务时分配 UUID。客户端用它寻址，每次 POST 只处理一条命令，GET 只读。连续两次 step 可能走两格，网络超时后应先查询状态再决定是否重试。
+5. **复用部分**　框架提供路由、输入校验、序列化和交互文档。业务层复用前两阶段的 Grid、A* 和 Robot。
+6. **自写部分**　[接口](../backend/app/main.py)定义请求模型、内存任务表、动作白名单、快照和错误映射。
+7. **验证**　按 [README](../README.md) 运行完整测试与 HTTP 演示。[接口测试](../backend/tests/test_api.py)覆盖任务隔离、绕行、非法参数、取消和不可达。测试依赖需安装到虚拟环境。
+8. **面试表达**　“我将协议错误和业务结果分开。越界坐标返回 422，合法目标被障碍隔开时任务仍然创建成功，日志记录 NO_PATH。这样前端能明确区分修改输入和展示寻路失败两种处理方式。”
+
+## Planned module: agent workflow and bounded tools
 
 - **Why:** connect a language request to typed intents and inspectable workflow stages.
 - **Tool:** LangGraph for stateful orchestration; Pydantic/FastAPI schemas at API boundaries.

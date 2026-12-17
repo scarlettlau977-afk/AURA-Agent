@@ -25,6 +25,8 @@ Follow-up on 2026-12-17 confirmed the [upstream licensing notes](https://github.
 
 ## Official documentation checked
 
+Phase 3 uses [FastAPI 0.168.1](https://pypi.org/project/fastapi/0.168.1/) and [Pydantic 2.14.4](https://pypi.org/project/pydantic/2.14.4/) under MIT, with [Uvicorn 0.58.0](https://pypi.org/project/uvicorn/0.58.0/) under BSD-3-Clause. Development uses [HTTPX 0.29.0](https://pypi.org/project/httpx/0.29.0/) under BSD-3-Clause and [pytest 9.2.0](https://pypi.org/project/pytest/9.2.0/) under MIT. Versions and licenses were checked against PyPI and the installed Python 3.13 environment. The development dependency tree includes certifi (MPL-2.0). No dependency sources or binaries are vendored. The requirements files pin direct packages only.
+
 - [LangGraph overview](https://docs.langchain.com/oss/python/langgraph/overview) and [Python reference](https://reference.langchain.com/python/langgraph/)
 - [PathFinding.js documentation](https://pathfindingjs.readthedocs.io/en/latest/)
 - [FastAPI tutorial](https://fastapi.tiangolo.com/tutorial/), [WebSockets](https://fastapi.tiangolo.com/advanced/websockets/), and [testing](https://fastapi.tiangolo.com/tutorial/testing/)

@@ -40,14 +40,16 @@ FastAPI application
 6. If the map changes or a step becomes blocked, the simulator pauses and requests deterministic replanning from the current position.
 7. The task result and event log are available to the UI.
 
-## MVP API sketch
+## Phase 3 REST contract
 
-- `POST /api/v1/tasks`: create and start a task; returns task ID and initial status.
-- `GET /api/v1/tasks/{task_id}`: read plan, state, result, and recent events.
-- `POST /api/v1/tasks/{task_id}/controls`: pause, resume, or cancel using an enum.
-- `WS /api/v1/tasks/{task_id}/events`: receive typed status, step, replan, and completion events.
+- `POST /api/v1/tasks` accepts width and height (1–64), start and goal as integer pairs, and an optional list of up to 4096 obstacles. The server plans immediately and returns 201 with a snapshot.
+- `GET /api/v1/tasks/{task_id}` reads the snapshot without advancing time.
+- `POST /api/v1/tasks/{task_id}/controls` accepts an action of step, pause, resume or cancel. Inapplicable controls leave state unchanged. A step may replan without moving.
+- `POST /api/v1/tasks/{task_id}/obstacles` accepts a cell pair. Duplicate obstacles have no effect. Editing an ended task returns 409.
 
-Payload schemas and endpoint behavior are proposals and should be finalized before implementation.
+Each success returns the task UUID, state, dimensions, goal, position, obstacles, map version and ordered events. Plan events contain the route. A valid unreachable task has state failed and a NO_PATH event. Unknown UUIDs return 404 and invalid inputs return 422. See [the API source](../backend/app/main.py).
+
+The local API uses a single event loop and synchronous, bounded grid searches inside each handler. Task count and log retention are unbounded. Public deployment needs access control, retention limits and shared state for multiple workers. WebSocket delivery and language input are deferred.
 
 ## Pathfinding model
 

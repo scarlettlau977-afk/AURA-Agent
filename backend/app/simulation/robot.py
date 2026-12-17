@@ -44,6 +44,10 @@ class Robot:
         return self._state
 
     @property
+    def goal(self) -> Cell:
+        return self._goal
+
+    @property
     def position(self) -> Cell:
         return self._position
 
