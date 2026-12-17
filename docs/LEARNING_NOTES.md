@@ -36,14 +36,16 @@ These notes capture the learning goals and the explanations to expand as each mo
 
 起点 g=0、h=3、f=3。向下走到 (1,2) 后 g=1、h=4、f=5。向上绕行同样最优，当前邻居顺序让下方先入堆。最终代价为 5。若机器人已从 (0,1) 走到 S，整段行程为 6 步。这次只在固定地图上计算后半段，自动检测阻塞和触发新搜索由后续模拟器负责。
 
-## Module 2: simulator and execution log
+## Module 2 ｜ 机器人模拟器与执行日志（Phase 2）
 
-- **Why:** make a computed plan observable and enforce collision rules at execution time.
-- **Tool:** a small deterministic Python state machine; no physics engine is needed for a discrete grid.
-- **Principle:** validate a proposed transition against the current world before changing robot state; emit an event after each accepted transition.
-- **Our implementation:** robot/map state, step transition, pause/cancel semantics, obstacle injection, and event records.
-- **Verification:** state-transition tests, obstacle collision tests, pause/resume/cancel tests, and deterministic replay of an event sequence.
-- **Interview explanation:** explain why planning success does not imply execution success and why each move is checked against current state.
+1. **为什么需要**　路径只对应规划时的地图。机器人走出第一步后，前方可能出现新的障碍。
+2. **使用工具**　Python 标准库 dataclasses、deque、unittest，另用 pytest 收集同一组用例。
+3. **选择原因**　不可变事件便于核对历史，双端队列能以 O(1) 取走下一步。检查新障碍是否位于剩余路线需要 O(剩余步数)。
+4. **核心原理**　模拟器按调用顺序处理命令。每次 step 最多走一格，移动前检查邻接和可走性。加障碍时生成地图快照并递增版本。若剩余路线被挡，下一次运行中的 step 专门从当前位置重新规划。暂停时允许编辑地图，恢复后再处理。完成、失败、取消都是终态。
+5. **复用部分**　沿用 Phase 1 的 Grid、astar 及标准库，没有复制外部模拟器代码。
+6. **自写部分**　[Robot 与 Event](../backend/app/simulation/robot.py) 负责状态转换、障碍注入、重规划预算、日志和失败处理。每台机器人从序号 1 开始记录。默认最多重算 10 次，可按任务配置。无路返回 NO_PATH，预算耗尽返回 REPLAN_LIMIT。
+7. **测试方法**　在根目录执行 `python -m backend.demo` 观察 11 条事件。运行 `python -m pytest -q backend/tests` 检查[行为测试](../backend/tests/test_robot.py)和原有算法测试。相同输入执行两次应产生相同日志。整列封路时机器人停在 (1,1)。
+8. **面试表达**　“我把机器人执行建模为离散状态机。每次移动前核对当前地图，受阻时保留当前位置，用新的地图快照调用 A*。事件序号和地图版本可以解释每次路线变化，重规划预算可以限制重复计算。”
 
 ## Module 3: agent workflow and bounded tools
 

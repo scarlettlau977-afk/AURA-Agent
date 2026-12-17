@@ -55,6 +55,12 @@ Use a finite rectangular grid with explicit walkable/blocked cells and four-dire
 
 ## Dynamic obstacles and replanning
 
+Phase 2 implements this flow in [Robot](../backend/app/simulation/robot.py).
+One caller serializes commands and advances the clock. A blocked route consumes
+a separate step for replanning, with a default budget of ten attempts per run.
+The simulator stores its event log in memory. Sequence numbers are local to one
+robot. The future API will associate the log with a task ID.
+
 The initial simulator can inject a new obstacle at a known step. The executing path is checked against the current map before each move. On conflict, pause at the last valid cell, update the map version, re-run A* from the current cell, append a replan event, and resume only if a route exists. Replanning is deterministic and does not ask the LLM to calculate coordinates.
 
 ## Error and safety handling

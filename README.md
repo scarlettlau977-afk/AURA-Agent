@@ -8,7 +8,15 @@ The MVP is planned around a React + TypeScript frontend, a FastAPI backend, Lang
 
 ## Project status
 
-Phase 1 implements the Python grid and A* planner. The simulator, API, agent and UI are planned.
+Phase 2 includes the Python grid, A* planner and a step-by-step robot simulator. The API, agent and UI are planned.
+
+## Run the detour demo
+
+From the repository root, run `python -m backend.demo` with Python 3.13 or 3.14.
+The robot moves from (0, 1) to (1, 1), encounters a new obstacle at (2, 1)
+and computes a five-move detour to (4, 1). The log shows six moves across
+two map versions. See [Robot](backend/app/simulation/robot.py) and
+[the demo](backend/demo.py) for the control flow.
 
 ## Try the planner
 
