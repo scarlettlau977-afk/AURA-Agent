@@ -8,7 +8,7 @@ The MVP is planned around a React + TypeScript frontend, a FastAPI backend, Lang
 
 ## Project status
 
-Phase 4 connects a React console to the FastAPI simulator. Language planning and WebSocket updates are planned.
+Phase 5 adds LangGraph multi-stop navigation. Try the [Chinese walkthrough](docs/PHASE_5_GUIDE.md). Offline rules are the default. The optional Ollama adapter has mock coverage only. WebSocket updates are planned.
 
 ## Run the console
 

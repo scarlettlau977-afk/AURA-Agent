@@ -8,6 +8,9 @@ export type Entry = {
   error: string | null
 }
 export type Snapshot = {
+  plan: Cell[]
+  index: number
+  mode: 'rules' | 'ollama' | null
   task_id: string
   state: 'running' | 'paused' | 'completed' | 'failed' | 'cancelled'
   position: Cell
@@ -33,9 +36,9 @@ export function summarize(events: Entry[], walls: number[][]) {
   let index = 0
   let replans = 0
   for (const e of events) {
-    if (e.kind === 'planned') trail.push(e.position)
+    if (e.kind === 'planned' && !trail.length) trail.push(e.position)
     if (e.kind === 'replanning') replans++
-    if (e.path.length) {
+    if (e.path.length && e.kind !== 'navigate') {
       path = e.path
       index = 0
     }
@@ -58,6 +61,8 @@ const names: Record<string, string> = {
   cancelled: '任务已取消', failed: '执行失败',
 }
 export function describe(e: Entry) {
+  if (e.kind === 'navigate') return 'navigate → (' + e.path[0].join(', ') + ')'
+  if (e.kind === 'waypoint') return '已抵达中间站 (' + e.position.join(', ') + ')'
   if (e.error === 'NO_PATH') return '目标不可达，请重置地图'
   if (e.error === 'REPLAN_LIMIT') return '已达重规划上限'
   const detail = e.path.length ? ' · ' + (e.path.length - 1) + ' 步'
@@ -70,9 +75,12 @@ export async function request(suffix: string, body?: object): Promise<Snapshot> 
     method: body ? 'POST' : 'GET',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(suffix === '/agent' ? 55000 : 8000),
   })
   if (!response.ok) {
+    if (suffix === '/agent' && response.status === 422)
+      throw new Error('计划无效，请使用补给站、充电站或可通行坐标，最多 8 站')
+    if (response.status === 503) throw new Error('本机模型不可用，请检查配置或选择离线规则')
     const errors: Record<number, string> = {
       404: '任务已失效，请重置地图', 409: '任务已结束，请重置地图',
       422: '该位置无法放置障碍',

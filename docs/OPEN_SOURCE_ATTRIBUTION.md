@@ -1,5 +1,9 @@
 # Open Source Attribution and License Review
 
+## Phase 5 dependency review
+
+Checked Python 3.13 distribution metadata and exercised [LangGraph 1.3.4](https://pypi.org/project/langgraph/1.3.4/) (MIT) with StateGraph, add_sequence, compile and ainvoke. HTTPX moves to runtime for loopback requests. New transitive packages declare MIT, BSD, Apache or combinations including meteorjson 3.13.0 (MPL-2.0 AND (Apache-2.0 OR MIT)). For binary or container redistribution retain notices and provide corresponding MPL-covered source access. Recheck the resolved tree before shipping. No upstream sources, Ollama binaries or model weights bundled. Review each model license separately.
+
 Research snapshot: 2026-12-14 (Asia/Shanghai). Repository metadata, current source manifests, package registries, release/commit feeds, license text, and linked official docs were checked during Phase 0. Versions and compatibility can change; verify again when adding a dependency. This is a project engineering review, not legal advice.
 
 ## Candidate comparison

@@ -1,5 +1,9 @@
 # Architecture Decision Records
 
+## Phase 5 — Bound the model to itinerary proposals
+
+Use an explicit mode, never silently substitute rules on model failure. Validate all destinations before dispatch. Check reachability per leg because obstacles can change. Share the ten-replan budget and event sequence across legs. Keep ticks outside the graph so pause, cancel and single-step stay deterministic. A valid schema cannot establish intent, so the console previews the itinerary before movement.
+
 Decisions below are Phase 0 proposals, not a claim that implementation has already adopted them. Revisit them when the MVP requirements or verified compatibility changes.
 
 ## ADR-001: use a browser-based 2D grid for the MVP

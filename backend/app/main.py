@@ -3,7 +3,9 @@
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
+import httpx
 from fastapi import FastAPI, HTTPException
+from .agent import Mode, workflow
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
 from .simulation.grid import Cell, Grid
@@ -17,12 +19,20 @@ class RequestModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-class CreateTask(RequestModel):
+class World(RequestModel):
     width: Dimension
     height: Dimension
     start: Point
-    goal: Point
     obstacles: list[Point] = Field(default_factory=list, max_length=4096)
+
+
+class CreateTask(World):
+    goal: Point
+
+
+class AgentTask(World):
+    text: str = Field(min_length=1, max_length=300)
+    mode: Mode = "rules"
 
 
 class Control(RequestModel):
@@ -43,10 +53,14 @@ class Snapshot(BaseModel):
     obstacles: list[Cell]
     map_version: int
     events: tuple[Event, ...]
+    plan: tuple[Cell, ...]
+    index: int
+    mode: Mode | None
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="AURA-Agent", version="0.3.0")
+    app = FastAPI(title="AURA-Agent", version="0.5.0")
+    modes: dict[UUID, Mode] = {}
     tasks: dict[UUID, Robot] = {}
     root = "/api/v1/tasks"
 
@@ -62,7 +76,7 @@ def create_app() -> FastAPI:
             task_id=task_id, state=robot.state, position=robot.position,
             goal=robot.goal, width=robot.grid.width, height=robot.grid.height,
             obstacles=sorted(robot.grid.obstacles), map_version=events[-1].map_version,
-            events=events,
+            events=events, plan=robot.itinerary, index=robot.index, mode=modes.get(task_id),
         )
 
     # No await between reading a robot, changing it and taking its snapshot.
@@ -75,6 +89,22 @@ def create_app() -> FastAPI:
             raise HTTPException(422, str(exc)) from exc
         task_id = uuid4()
         tasks[task_id] = robot
+        return snapshot(task_id)
+
+    @app.post(root + "/agent", status_code=201)
+    async def create_agent(body: AgentTask) -> Snapshot:
+        try:
+            grid = Grid(body.width, body.height, frozenset(body.obstacles))
+            grid.require_walkable(body.start)
+            result = await workflow.ainvoke(dict(text=body.text, mode=body.mode,
+                                                 grid=grid, start=body.start))
+        except (httpx.HTTPError, RuntimeError) as exc:
+            raise HTTPException(503, "MODEL_UNAVAILABLE") from exc
+        except (ValueError, TypeError, KeyError) as exc:
+            raise HTTPException(422, "INVALID_PLAN") from exc
+        task_id = uuid4()
+        tasks[task_id] = result["robot"]
+        modes[task_id] = body.mode
         return snapshot(task_id)
 
     @app.get(root + "/{task_id}")

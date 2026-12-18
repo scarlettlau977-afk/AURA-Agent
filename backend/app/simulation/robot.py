@@ -23,11 +23,18 @@ class Event:
 
 
 class Robot:
-    def __init__(self, grid: Grid, start: Cell, goal: Cell, *, max_replans: int = 10):
+    def __init__(self, grid: Grid, start: Cell, goal: Cell, *, max_replans: int = 10,
+                 itinerary: tuple[Cell, ...] = ()):
         if type(max_replans) is not int or max_replans < 0:
             raise ValueError("Expected a nonnegative replan limit")
         grid.require_walkable(start)
         grid.require_walkable(goal)
+        if len(itinerary) > 8 or (itinerary and itinerary[0] != goal):
+            raise ValueError("Invalid itinerary")
+        for cell in itinerary:
+            grid.require_walkable(cell)
+        self.itinerary = itinerary
+        self.index = 0
         self._grid = grid
         self._position = start
         self._goal = goal
@@ -37,6 +44,11 @@ class Robot:
         self._remaining: deque[Cell] = deque()
         self._blocked = False
         self._replans_left = max_replans
+        self._navigate()
+
+    def _navigate(self) -> None:
+        if self.itinerary:
+            self._emit("navigate", path=(self.goal,))
         self._plan("planned")
 
     @property
@@ -84,6 +96,12 @@ class Robot:
 
     def _check_arrival(self) -> None:
         if self.position == self._goal:
+            if self.index + 1 < len(self.itinerary):
+                self._emit("waypoint")
+                self.index += 1
+                self._goal = self.itinerary[self.index]
+                self._navigate()
+                return
             self._state = "completed"
             self._emit("completed")
 

@@ -1,5 +1,9 @@
 # AURA-Agent Architecture (Phase 0 proposal)
 
+## Phase 5 implementation
+
+POST /api/v1/tasks/agent → LangGraph interpret (rules or loopback Ollama) → validate (Pydantic + Grid) → dispatch (one Robot). The graph ends after task creation. REST step drives the active leg. A waypoint triggers the next A* search on the current grid. Snapshots carry mode, plan, zero-based index and events. For navigate events path contains the destination alone. Only planned/replanned events describe routes. In-memory tasks require a single worker and are lost on restart.
+
 ## Product scope
 
 The MVP demonstrates a user entering a natural-language goal, an agent turning it into a bounded sequence of actions, a deterministic planner finding a safe grid route, and a virtual robot executing while reporting progress. It is a 2D educational simulation; it does not target physical robot control, model training, or photorealistic 3D.

@@ -9,6 +9,9 @@ const coordinate = (p: number[]) => '(' + p.join(', ') + ')'
 const states = { running: '待命', paused: '已暂停', failed: '任务失败', completed: '已完成', cancelled: '已取消' }
 
 function Console() {
+  const [text, setText] = useState('先去补给站，然后返回充电站')
+  const [mode, setMode] = useState('rules')
+  const [warning, setWarning] = useState('')
   const [task, setTask] = useState<Snapshot>()
   const [auto, setAuto] = useState(false)
   const [speed, setSpeed] = useState(1)
@@ -29,9 +32,12 @@ function Console() {
     if (locked.current) return
     locked.current = true
     setBusy(true)
+    setWarning('')
     const id = '/' + task?.task_id
     try {
-      const next = action === 'reset' ? await request('', scenario)
+      const {width,height,obstacles} = map
+      const next = action === 'agent' ? await request('/agent', {width,height,obstacles,start:pos,text,mode})
+        : action === 'reset' ? await request('', scenario)
         : action === 'sync' ? await request(id)
         : cell ? await request(id + '/obstacles', {cell})
         : await request(id + '/controls', {action})
@@ -41,6 +47,10 @@ function Console() {
       else if (action === 'resume') setAuto(true)
     } catch (e) {
       setAuto(false)
+      if (action === 'agent') {
+        setWarning(e instanceof Error && e.name === 'Error' ? e.message : '生成失败，请检查后端')
+        return
+      }
       setError(e instanceof Error && e.name === 'Error' ? e.message : '请求中断，请同步状态后继续')
     } finally {
       locked.current = false
@@ -73,6 +83,21 @@ function Console() {
       <button onClick={() => send('reset')} disabled={busy}><RotateCcw/>重置地图</button>
     </div>
     {error && <div role="alert">{error}<button disabled={busy} onClick={() => send(task ? 'sync' : 'reset')}>{task ? '同步状态' : '重试'}</button></div>}
+    <section className="agent">
+      <form onSubmit={e=>{e.preventDefault(); void send('agent')}}>
+        <select aria-label="规划模式" value={mode} onChange={e=>setMode(e.target.value)} disabled={busy}>
+          <option value="rules">离线规则</option><option value="ollama">本机 Ollama</option>
+        </select>
+        <input aria-label="任务指令" value={text} maxLength={300} disabled={busy}
+          onChange={e=>setText(e.target.value)} placeholder="去 (4, 2)，再去补给站"/>
+        <button disabled={busy || playing || !task || !!error || !text.trim()}>生成计划</button>
+      </form>
+      {warning && <div role="alert">{warning}。原任务保留。</div>}
+      {task?.mode ? <div className="plan">{task.mode === 'rules' ? '规则' : 'Ollama'} · 当前计划
+        {task.plan.map((p,i)=><code key={i} aria-current={i===task.index ? 'step' : undefined}>
+          {i+1} · {coordinate(p)}</code>)}</div>
+        : <p>从当前位置生成新任务，保留地图。核对计划后点击开始。</p>}
+    </section>
     <div className="layout">
       <section className="world">
         <div className="heading"><h2><Crosshair/>网格地图</h2><code>{map.width} × {map.height}　/　V{task?.map_version ?? 0}</code></div>

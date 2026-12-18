@@ -1,5 +1,18 @@
 # Learning Notes
 
+## Phase 5 学习八问
+
+|问题|任务理解与调度|多站模拟与控制台|
+|---|---|---|
+|为什么需要|把一句话变成可检查的目标序列|让用户看到每一段如何完成|
+|工具|LangGraph、Pydantic、HTTPX|FastAPI、React、Playwright|
+|选型|图节点隔离模型和执行，结构校验可独立测试|沿用现有快照和单步接口|
+|原理|解析、校验、派发，最多八站|到站更新下标，按最新地图再次搜索|
+|开源复用|调用图编译、异步执行和校验 API|组件状态、接口序列化、浏览器自动化|
+|自主实现|中文语法、站点表、导航白名单与模型适配|A*、事件序列、跨站状态和轨迹显示|
+|如何测试|模拟合法与非法输出，拒绝越界和多余动作|途中封路再返回，检查地图版本与两次导航|
+|面试表达|模型只提议坐标，程序决定是否接受|每段按当前地图找最短路，用户指定顺序，不保证全局最优巡回路线|
+
 These notes capture the learning goals and the explanations to expand as each module is implemented. Phase 0 contains no application implementation to attribute yet.
 
 ## Module 0: repository and architecture

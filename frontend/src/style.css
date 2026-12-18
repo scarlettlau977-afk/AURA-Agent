@@ -1,5 +1,10 @@
 :root{font:14px "Segoe UI","Microsoft YaHei",sans-serif;color:#e6edf7;background:#0a1018;--line:#263341;--mint:#55e2c6;--soft:#97aabf; color-scheme:dark}
 *{box-sizing:border-box}
+.agent{margin-bottom:18px}
+.agent form,.plan{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.agent input{flex:1 1 220px;min-width:0;height:40px;background:#0a1018;border:1px solid var(--line);border-radius:9px;color:inherit;font:inherit;padding:0 12px}
+.plan,.agent p{margin:12px 0 0;color:var(--soft)}
+.plan [aria-current]{color:var(--mint);border-bottom:1px solid}
 main{max-width:1240px;margin:auto;padding:0 4% 32px}
 header,.heading,.title,.controls,.legend,.brand,.online,h2,button,span,code,p,[role=alert]{display:flex;align-items:center;gap:9px}
 header,.heading,.title,[role=alert]{justify-content:space-between}

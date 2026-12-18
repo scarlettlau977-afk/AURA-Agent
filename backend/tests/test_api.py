@@ -85,4 +85,5 @@ class TaskApiTests(IsolatedAsyncioTestCase):
     async def test_api_docs(self):
         self.assertEqual((await self.client.get("/docs")).status_code, 200)
         paths = (await self.client.get("/openapi.json")).json()["paths"]
-        self.assertEqual(len(paths), 4)
+        self.assertEqual(len(paths), 5)
+        self.assertIn("/api/v1/tasks/agent", paths)
