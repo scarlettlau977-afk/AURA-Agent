@@ -8,7 +8,18 @@ The MVP is planned around a React + TypeScript frontend, a FastAPI backend, Lang
 
 ## Project status
 
-Phase 6 adds WebSocket task streams. Try the [Chinese walkthrough](docs/PHASE_5_GUIDE.md) and [Phase 6 guide](docs/PHASE_6_GUIDE.md). REST remains available for request-response control; WebSocket subscribers receive the initial snapshot and every state change.
+Phase 7 adds a Docker Compose deployment. Follow the [Phase 7 guide](docs/PHASE_7_GUIDE.md) to run the React console, FastAPI API and WebSocket proxy locally in containers. Earlier walkthroughs: [Phase 5](docs/PHASE_5_GUIDE.md), [Phase 6](docs/PHASE_6_GUIDE.md).
+
+## Run with Docker Compose
+
+Install Docker Desktop with Linux containers enabled, then run from the repository root:
+
+~~~powershell
+docker compose up --build -d
+docker compose ps
+~~~
+
+Open [the production console](http://127.0.0.1:8080/). Use `docker compose logs -f` to inspect services and `docker compose down` to stop them. This MVP stores tasks in backend memory; restarting containers loses active tasks.
 
 ## Run the console
 

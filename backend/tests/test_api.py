@@ -87,3 +87,8 @@ class TaskApiTests(IsolatedAsyncioTestCase):
         paths = (await self.client.get("/openapi.json")).json()["paths"]
         self.assertEqual(len(paths), 5)
         self.assertIn("/api/v1/tasks/agent", paths)
+
+    async def test_healthz(self):
+        response = await self.client.get("/healthz")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"status": "ok", "service": "aura-agent"})

@@ -8,6 +8,10 @@ Use an explicit mode, never silently substitute rules on model failure. Validate
 
 Retain REST as the canonical request-response API and add a WebSocket stream for observers and low-latency controls. Every mutation calls the same robot method and then publishes one full snapshot, avoiding divergent state reducers. Connections are scoped by task ID and removed on disconnect. This supports the single-worker MVP without adding Redis or a queue; scaling beyond one process requires an explicit fan-out layer.
 
+## Phase 7 — Publish one Nginx entry point
+
+Use a multi-stage frontend image and a separate API container. Expose only Nginx, which proxies REST, Swagger and WebSocket traffic to the API. Health-gate frontend startup and run the API as a non-root user. Keep one API worker because task and subscriber registries are in memory. Do not add a database or model service to this phase; tasks are intentionally ephemeral and model access remains optional.
+
 Decisions below are Phase 0 proposals, not a claim that implementation has already adopted them. Revisit them when the MVP requirements or verified compatibility changes.
 
 ## ADR-001: use a browser-based 2D grid for the MVP

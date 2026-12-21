@@ -26,6 +26,19 @@
 |如何测试|初始快照、step 广播、ping/pong、未知任务关闭、完整浏览器回归|
 |面试表达|REST 负责兼容的命令接口，WebSocket 负责低延迟事件流；单进程内存广播适合 MVP，横向扩展时再换 Redis 或专用 broker|
 
+## Phase 7 学习八问
+
+|问题|容器化与部署|
+|---|---|
+|为什么需要|让前后端用一致的生产方式启动，减少本机环境差异|
+|工具|Docker、Docker Compose、Nginx|
+|选型|多阶段前端镜像减小运行环境；Nginx 提供静态文件和单入口反向代理|
+|原理|Compose 构建两个服务，健康检查通过后启动前端；Nginx 转发 REST 与 WebSocket upgrade|
+|开源复用|官方 Python/Node/Nginx 基础镜像与 Nginx 代理能力|
+|自主实现|镜像文件、Compose 拓扑、健康检查、SPA fallback 和代理路由|
+|如何测试|Compose config、后端/前端测试、生产构建；有 Docker daemon 后还需 build/up/curl/浏览器验证|
+|面试表达|镜像把依赖和运行方式固定下来，但内存任务仍是易失状态；多副本前要引入共享存储和 WebSocket fan-out|
+
 These notes capture the learning goals and the explanations to expand as each module is implemented. Phase 0 contains no application implementation to attribute yet.
 
 ## Module 0: repository and architecture

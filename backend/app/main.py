@@ -65,6 +65,10 @@ def create_app() -> FastAPI:
     subscribers: dict[UUID, set[WebSocket]] = {}
     root = "/api/v1/tasks"
 
+    @app.get("/healthz", include_in_schema=False)
+    async def healthz() -> dict[str, str]:
+        return {"status": "ok", "service": "aura-agent"}
+
     def lookup(task_id: UUID) -> Robot:
         if task_id not in tasks:
             raise HTTPException(404, "TASK_NOT_FOUND")

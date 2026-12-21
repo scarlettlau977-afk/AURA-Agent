@@ -8,6 +8,10 @@ POST /api/v1/tasks/agent → LangGraph interpret (rules or loopback Ollama) → 
 
 `WS /api/v1/tasks/{task_id}/stream` accepts a task subscription. It sends one JSON snapshot after the handshake, then broadcasts every REST mutation to all active sockets for that task. A socket can also send `{action: "step"|"pause"|"resume"|"cancel"}`, `{action: "obstacle", cell: [x,y]}` or `{action: "ping"}`. The endpoint validates the small action allowlist and never evaluates client text as code. The React console opens one socket per task and closes it when the task changes. The in-memory subscriber registry is process-local, so production needs sticky routing or a broker for multiple workers.
 
+## Phase 7 container deployment
+
+Compose builds a Python 3.13 API image and a multi-stage Node 24 + Nginx frontend image. Only Nginx is published on the host. It proxies `/api/` including WebSocket upgrades and forwards `/docs` and `/openapi.json`; SPA routes fall back to `index.html`. Backend and frontend healthchecks gate startup. There is no database volume: in-memory task state is ephemeral and a single backend worker is required.
+
 ## Product scope
 
 The MVP demonstrates a user entering a natural-language goal, an agent turning it into a bounded sequence of actions, a deterministic planner finding a safe grid route, and a virtual robot executing while reporting progress. It is a 2D educational simulation; it does not target physical robot control, model training, or photorealistic 3D.
