@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Activity, Blocks, Box, Check, Crosshair, Flag, Layers3, ListTree, MapPin, MousePointer2, Pause, Play, RotateCcw, Route, SkipForward, Square, Terminal, Zap } from 'lucide-react'
-import { describe, request, scenario, summarize, type Cell, type Snapshot } from './model'
+import { connectTask, describe, request, scenario, summarize, type Cell, type Snapshot } from './model'
 import './style.css'
 
 const points = (cells: Cell[]) => cells.map(([x,y]) => [x + .5, y + .5].join(',')).join(' ')
@@ -18,6 +18,7 @@ function Console() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const locked = useRef(false)
+  const socket = useRef<WebSocket | undefined>(undefined)
   const log = useRef<HTMLDivElement>(null)
   const map = task ?? scenario
   const pos = task?.position ?? scenario.start
@@ -59,6 +60,13 @@ function Console() {
   }
 
   useEffect(() => { void send('reset') }, [])
+  useEffect(() => {
+    socket.current?.close()
+    if (!task?.task_id) return
+    const next = connectTask(task.task_id, snapshot => setTask(snapshot), () => {})
+    socket.current = next
+    return () => next.close()
+  }, [task?.task_id])
   useEffect(() => {
     if (!playing || busy) return
     const timer = window.setTimeout(() => void send('step'), 650 / speed)

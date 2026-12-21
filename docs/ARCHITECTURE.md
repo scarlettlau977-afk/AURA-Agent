@@ -4,6 +4,10 @@
 
 POST /api/v1/tasks/agent → LangGraph interpret (rules or loopback Ollama) → validate (Pydantic + Grid) → dispatch (one Robot). The graph ends after task creation. REST step drives the active leg. A waypoint triggers the next A* search on the current grid. Snapshots carry mode, plan, zero-based index and events. For navigate events path contains the destination alone. Only planned/replanned events describe routes. In-memory tasks require a single worker and are lost on restart.
 
+## Phase 6 real-time stream
+
+`WS /api/v1/tasks/{task_id}/stream` accepts a task subscription. It sends one JSON snapshot after the handshake, then broadcasts every REST mutation to all active sockets for that task. A socket can also send `{action: "step"|"pause"|"resume"|"cancel"}`, `{action: "obstacle", cell: [x,y]}` or `{action: "ping"}`. The endpoint validates the small action allowlist and never evaluates client text as code. The React console opens one socket per task and closes it when the task changes. The in-memory subscriber registry is process-local, so production needs sticky routing or a broker for multiple workers.
+
 ## Product scope
 
 The MVP demonstrates a user entering a natural-language goal, an agent turning it into a bounded sequence of actions, a deterministic planner finding a safe grid route, and a virtual robot executing while reporting progress. It is a 2D educational simulation; it does not target physical robot control, model training, or photorealistic 3D.

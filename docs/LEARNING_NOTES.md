@@ -13,6 +13,19 @@
 |如何测试|模拟合法与非法输出，拒绝越界和多余动作|途中封路再返回，检查地图版本与两次导航|
 |面试表达|模型只提议坐标，程序决定是否接受|每段按当前地图找最短路，用户指定顺序，不保证全局最优巡回路线|
 
+## Phase 6 学习八问
+
+|问题|实时通信与状态同步|
+|---|---|
+|为什么需要|让多个浏览器观察同一任务，不必轮询并能及时看到执行反馈|
+|工具|FastAPI WebSocket、浏览器原生 WebSocket|
+|选型|复用现有 FastAPI 应用和 Snapshot，避免为 MVP 引入消息队列|
+|原理|连接按 task_id 分组；每次状态改变广播一份完整快照；客户端按快照替换状态|
+|开源复用|FastAPI 的 WebSocket 生命周期和 React 浏览器 API|
+|自主实现|连接注册表、动作白名单、断开清理、REST 到 WebSocket 的广播桥接|
+|如何测试|初始快照、step 广播、ping/pong、未知任务关闭、完整浏览器回归|
+|面试表达|REST 负责兼容的命令接口，WebSocket 负责低延迟事件流；单进程内存广播适合 MVP，横向扩展时再换 Redis 或专用 broker|
+
 These notes capture the learning goals and the explanations to expand as each module is implemented. Phase 0 contains no application implementation to attribute yet.
 
 ## Module 0: repository and architecture

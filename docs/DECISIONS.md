@@ -4,6 +4,10 @@
 
 Use an explicit mode, never silently substitute rules on model failure. Validate all destinations before dispatch. Check reachability per leg because obstacles can change. Share the ten-replan budget and event sequence across legs. Keep ticks outside the graph so pause, cancel and single-step stay deterministic. A valid schema cannot establish intent, so the console previews the itinerary before movement.
 
+## Phase 6 — Keep REST and WebSocket paths compatible
+
+Retain REST as the canonical request-response API and add a WebSocket stream for observers and low-latency controls. Every mutation calls the same robot method and then publishes one full snapshot, avoiding divergent state reducers. Connections are scoped by task ID and removed on disconnect. This supports the single-worker MVP without adding Redis or a queue; scaling beyond one process requires an explicit fan-out layer.
+
 Decisions below are Phase 0 proposals, not a claim that implementation has already adopted them. Revisit them when the MVP requirements or verified compatibility changes.
 
 ## ADR-001: use a browser-based 2D grid for the MVP

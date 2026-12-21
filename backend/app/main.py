@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
 import httpx
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from .agent import Mode, workflow
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
@@ -59,9 +59,10 @@ class Snapshot(BaseModel):
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="AURA-Agent", version="0.5.0")
+    app = FastAPI(title="AURA-Agent", version="0.6.0")
     modes: dict[UUID, Mode] = {}
     tasks: dict[UUID, Robot] = {}
+    subscribers: dict[UUID, set[WebSocket]] = {}
     root = "/api/v1/tasks"
 
     def lookup(task_id: UUID) -> Robot:
@@ -78,6 +79,19 @@ def create_app() -> FastAPI:
             obstacles=sorted(robot.grid.obstacles), map_version=events[-1].map_version,
             events=events, plan=robot.itinerary, index=robot.index, mode=modes.get(task_id),
         )
+
+    async def publish(task_id: UUID) -> Snapshot:
+        current = snapshot(task_id)
+        stale: list[WebSocket] = []
+        payload = current.model_dump(mode="json")
+        for socket in tuple(subscribers.get(task_id, ())):
+            try:
+                await socket.send_json(payload)
+            except Exception:
+                stale.append(socket)
+        for socket in stale:
+            subscribers.get(task_id, set()).discard(socket)
+        return current
 
     # No await between reading a robot, changing it and taking its snapshot.
     @app.post(root, status_code=201)
@@ -107,9 +121,51 @@ def create_app() -> FastAPI:
         modes[task_id] = body.mode
         return snapshot(task_id)
 
+    @app.websocket(root + "/{task_id}/stream")
+    async def stream(task_id: UUID, websocket: WebSocket) -> None:
+        if task_id not in tasks:
+            await websocket.close(code=4404, reason="TASK_NOT_FOUND")
+            return
+        await websocket.accept()
+        subscribers.setdefault(task_id, set()).add(websocket)
+        await websocket.send_json(snapshot(task_id).model_dump(mode="json"))
+        try:
+            while True:
+                message = await websocket.receive_json()
+                if not isinstance(message, dict):
+                    await websocket.send_json({"error": "INVALID_MESSAGE"})
+                    continue
+                action = message.get("action")
+                robot = lookup(task_id)
+                if action in {"step", "pause", "resume", "cancel"}:
+                    {"step": robot.step, "pause": robot.pause,
+                     "resume": robot.resume, "cancel": robot.cancel}[action]()
+                elif action == "obstacle":
+                    cell = message.get("cell")
+                    if (not isinstance(cell, list) or len(cell) != 2 or
+                            any(type(value) is not int for value in cell)):
+                        await websocket.send_json({"error": "INVALID_CELL"})
+                        continue
+                    try:
+                        robot.add_obstacle((cell[0], cell[1]))
+                    except (ValueError, RuntimeError):
+                        await websocket.send_json({"error": "INVALID_OBSTACLE"})
+                        continue
+                elif action == "ping":
+                    await websocket.send_json({"type": "pong"})
+                    continue
+                else:
+                    await websocket.send_json({"error": "INVALID_ACTION"})
+                    continue
+                await publish(task_id)
+        except WebSocketDisconnect:
+            pass
+        finally:
+            subscribers.get(task_id, set()).discard(websocket)
+
     @app.get(root + "/{task_id}")
     async def get_task(task_id: UUID) -> Snapshot:
-        return snapshot(task_id)
+        return await publish(task_id)
 
     @app.post(root + "/{task_id}/controls")
     async def control(task_id: UUID, body: Control) -> Snapshot:
@@ -117,7 +173,7 @@ def create_app() -> FastAPI:
         actions = {"step": robot.step, "pause": robot.pause,
                    "resume": robot.resume, "cancel": robot.cancel}
         actions[body.action]()
-        return snapshot(task_id)
+        return await publish(task_id)
 
     @app.post(root + "/{task_id}/obstacles")
     async def add_obstacle(task_id: UUID, body: Obstacle) -> Snapshot:
@@ -128,7 +184,7 @@ def create_app() -> FastAPI:
             raise HTTPException(422, str(exc)) from exc
         except RuntimeError as exc:
             raise HTTPException(409, "TASK_ENDED") from exc
-        return snapshot(task_id)
+        return await publish(task_id)
 
     return app
 

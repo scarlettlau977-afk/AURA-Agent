@@ -8,7 +8,7 @@ The MVP is planned around a React + TypeScript frontend, a FastAPI backend, Lang
 
 ## Project status
 
-Phase 5 adds LangGraph multi-stop navigation. Try the [Chinese walkthrough](docs/PHASE_5_GUIDE.md). Offline rules are the default. The optional Ollama adapter has mock coverage only. WebSocket updates are planned.
+Phase 6 adds WebSocket task streams. Try the [Chinese walkthrough](docs/PHASE_5_GUIDE.md) and [Phase 6 guide](docs/PHASE_6_GUIDE.md). REST remains available for request-response control; WebSocket subscribers receive the initial snapshot and every state change.
 
 ## Run the console
 

@@ -89,3 +89,14 @@ export async function request(suffix: string, body?: object): Promise<Snapshot> 
   }
   return response.json()
 }
+
+export function connectTask(taskId: string, onSnapshot: (snapshot: Snapshot) => void,
+                            onError: () => void): WebSocket {
+  const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
+  const socket = new WebSocket(protocol + '//' + location.host + '/api/v1/tasks/' + taskId + '/stream')
+  socket.onmessage = event => {
+    try { onSnapshot(JSON.parse(event.data) as Snapshot) } catch { onError() }
+  }
+  socket.onerror = onError
+  return socket
+}
