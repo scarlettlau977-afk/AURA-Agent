@@ -6,7 +6,9 @@
 - Docker daemon 正在运行。
 - 端口 8080 未被占用。
 
-本次开发环境中 Docker Compose CLI 可用，但 Docker Desktop daemon 未运行，因此只完成了 Compose 配置解析和应用层测试，未伪造镜像构建结果。
+Docker Desktop/Linux daemon 需处于运行状态。Phase 7 部署已实际构建并启动验证。
+
+> 部署排错记录（2026-12-21）：首次真实启动发现 Nginx 默认 `root` 不指向静态产物目录，SPA fallback 导致 `/` 发生内部重定向循环并返回 500。当前配置已显式设置 `root /usr/share/nginx/html`，并将 `/healthz` 代理到后端。修复后已重新构建镜像并实际验证根页面、健康检查和 Swagger 均返回 200。
 
 ## 构建和启动
 
@@ -63,6 +65,7 @@ Compose 只把 `AURA_OLLAMA_MODEL` 传给 backend，不会自动启动 Ollama，
 - frontend 使用 Node 24 构建，运行阶段只保留 Nginx 和静态产物。
 - backend 不直接发布宿主端口，减少暴露面。
 - Nginx 的 `/api/` 配置包含 WebSocket `Upgrade` 和长连接超时。
+- Nginx 显式以 `/usr/share/nginx/html` 为静态根目录，`/healthz` 转发到后端健康端点。
 - 没有数据库卷；任务、事件和 WebSocket 订阅都存在 backend 内存中。
 - 重启或重新创建 backend 容器会丢失运行中的任务。
 - 不要把 `.env`、模型密钥或私钥加入镜像和 Git。
